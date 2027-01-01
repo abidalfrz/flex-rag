@@ -1,9 +1,19 @@
 import asyncio
 
+from pinecone.exceptions import NotFoundException
+
 from ai.ingestion.chunker import split_pages_to_documents
 from ai.ingestion.doc_summarizer import summarize_document
 from ai.ingestion.parser import extract_pages
 from ai.schemas import IngestResponse, IngestedDocumentSummary
+
+
+async def delete_document_vectors(user_id, document_id, pinecone_index):
+    try:
+        await asyncio.to_thread(pinecone_index.delete, filter={"document_id": {"$eq": document_id}}, namespace=user_id)
+    except NotFoundException:
+        # Namespace does not exist yet (e.g. failed ingestion never upserted vectors); treat as already clean.
+        return
 
 
 async def ingest_document(user_id, document_id, filename, file_bytes, repo, fast_llm, vectorstore_factory, pinecone_index, settings):
@@ -29,10 +39,6 @@ async def ingest_document(user_id, document_id, filename, file_bytes, repo, fast
             deduplicated=False,
         )
     except Exception:
-        await asyncio.to_thread(pinecone_index.delete, filter={"document_id": {"$eq": document_id}}, namespace=user_id)
+        await delete_document_vectors(user_id, document_id, pinecone_index)
         await asyncio.to_thread(repo.delete_chunks_by_document, user_id, document_id)
         raise
-
-
-async def delete_document_vectors(user_id, document_id, pinecone_index):
-    await asyncio.to_thread(pinecone_index.delete, filter={"document_id": {"$eq": document_id}}, namespace=user_id)

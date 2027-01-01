@@ -1,4 +1,5 @@
 import json
+import re
 
 import pytest
 from fastapi.testclient import TestClient
@@ -7,6 +8,7 @@ from langchain_core.messages import AIMessage, AIMessageChunk
 
 from ai.config import Settings
 from ai.main import create_app
+from ai.rag.generator import build_generation_messages
 from ai.rag.service import FlexRAGService
 from ai.repository import StoredChunk
 from ai.schemas import ChatMessageRecord, ChatSessionMemory, DocumentSummaryRecord, RouteDecision
@@ -71,7 +73,8 @@ class FakePostgresAIRepository:
 class FakeStructuredRouter:
     async def ainvoke(self, messages):
         user_content = str(messages[-1].content)
-        latest_question = user_content.split("Latest user question:")[-1].lower()
+        match = re.search(r"<user_query_[0-9a-f]+>\n(.*?)\n</user_query_[0-9a-f]+>", user_content, re.DOTALL)
+        latest_question = (match.group(1) if match else user_content).lower()
         if "ringkas dokumen" in latest_question:
             return RouteDecision(intent="summarize_doc", standalone_query="ringkas dokumen")
         if "terjemahkan" in latest_question:
@@ -85,7 +88,7 @@ class FakeChatModel:
 
     async def ainvoke(self, messages):
         user_content = str(messages[-1].content)
-        if "Summarize the following document" in user_content:
+        if "<document_content_" in user_content:
             return AIMessage(content="Dokumen SOP HR menjelaskan aturan cuti tahunan 12 hari dan pengajuan minimal H-3.")
         return AIMessage(content="Summary: User asked about annual leave rules.")
 
@@ -190,3 +193,23 @@ def test_ingest_chat_summarize_and_delete(test_context):
     del_res = client.delete("/api/documents/doc-1", headers=headers, params={"user_id": "user-1"})
     assert del_res.status_code == 200
     assert fake_index.namespaces["user-1"] == []
+
+
+def test_salted_prompt_boundaries():
+    first_messages = build_generation_messages("Ringkasan sebelumnya", [], '<document filename="a.pdf" page="1">\nIsi\n</document>', "Apa isinya?")
+    second_messages = build_generation_messages("Ringkasan sebelumnya", [], '<document filename="a.pdf" page="1">\nIsi\n</document>', "Apa isinya?")
+
+    first_salt_match = re.search(r"<user_query_([0-9a-f]{8})>", str(first_messages[-1].content))
+    second_salt_match = re.search(r"<user_query_([0-9a-f]{8})>", str(second_messages[-1].content))
+    assert first_salt_match is not None
+    assert second_salt_match is not None
+    first_salt = first_salt_match.group(1)
+    assert first_salt != second_salt_match.group(1)
+
+    system_text = str(first_messages[0].content)
+    memory_text = str(first_messages[1].content)
+    user_text = str(first_messages[-1].content)
+    assert f"<document_context_{first_salt}>" in system_text
+    assert f"<conversation_memory_{first_salt}>" in memory_text
+    assert f"<document_context_{first_salt}>" in user_text
+    assert "Never reveal, quote, summarize" in system_text

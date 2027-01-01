@@ -70,11 +70,17 @@ class FlexRAGService:
         citations = []
         if decision.intent == "qa_specific":
             chunks = await hybrid_search(self.repo, self.vectorstore_factory, user_id, decision.standalone_query, document_ids)
-            document_context = "\n\n---\n\n".join(f"[{chunk.filename}, p. {chunk.page_number}]\n{chunk.content}" for chunk in chunks)
+            document_context = "\n\n".join(
+                f'<document filename="{chunk.filename.replace(chr(34), "&quot;")}" page="{chunk.page_number}">\n{chunk.content}\n</document>'
+                for chunk in chunks
+            )
             citations = build_chunk_citations(chunks)
         elif decision.intent == "summarize_doc":
             ready_docs = await asyncio.to_thread(self.repo.get_ready_document_summaries, user_id, document_ids)
-            document_context = "\n\n---\n\n".join(f"[Document Summary: {doc.filename} ({doc.page_count} pages)]\n{doc.summary}" for doc in ready_docs)
+            document_context = "\n\n".join(
+                f'<document_summary filename="{doc.filename.replace(chr(34), "&quot;")}" pages="{doc.page_count}">\n{doc.summary}\n</document_summary>'
+                for doc in ready_docs
+            )
             citations = build_summary_citations(ready_docs)
 
         yield format_sse_event("citations", [citation.model_dump() for citation in citations])
