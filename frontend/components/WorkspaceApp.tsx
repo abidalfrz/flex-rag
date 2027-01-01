@@ -44,6 +44,7 @@ export function WorkspaceApp() {
   const [isDeleting, setIsDeleting] = useState(false);
 
   const abortRef = useRef<AbortController | null>(null);
+  const tempIdRef = useRef(-1);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const emptyStateRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -281,8 +282,8 @@ export function WorkspaceApp() {
         setSessions((prev) => [sessionToUse!, ...prev]);
       }
 
-      const tempUserId = Date.now();
-      const tempAssistantId = tempUserId + 1;
+      const tempUserId = tempIdRef.current--;
+      const tempAssistantId = tempIdRef.current--;
 
       const optimisticUser: ChatMessage = {
         id: tempUserId,

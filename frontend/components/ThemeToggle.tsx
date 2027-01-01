@@ -1,9 +1,34 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { Moon, Sun } from "lucide-react";
 
 const STORAGE_KEY = "flexrag-theme";
+const THEME_EVENT = "flexrag-theme-change";
+
+function subscribeTheme(callback: () => void) {
+  const media = window.matchMedia("(prefers-color-scheme: dark)");
+  window.addEventListener("storage", callback);
+  window.addEventListener(THEME_EVENT, callback);
+  media.addEventListener("change", callback);
+  return () => {
+    window.removeEventListener("storage", callback);
+    window.removeEventListener(THEME_EVENT, callback);
+    media.removeEventListener("change", callback);
+  };
+}
+
+function getThemeSnapshot(): boolean {
+  const stored = window.localStorage.getItem(STORAGE_KEY);
+  if (stored) {
+    return stored === "dark";
+  }
+  return window.matchMedia("(prefers-color-scheme: dark)").matches;
+}
+
+function getServerThemeSnapshot(): boolean {
+  return false;
+}
 
 function applyThemeWithoutSmear(isDark: boolean) {
   const root = document.documentElement;
@@ -16,21 +41,21 @@ function applyThemeWithoutSmear(isDark: boolean) {
 }
 
 export function ThemeToggle() {
-  const [isDark, setIsDark] = useState(false);
+  const isDark = useSyncExternalStore(
+    subscribeTheme,
+    getThemeSnapshot,
+    getServerThemeSnapshot
+  );
 
   useEffect(() => {
-    const stored = window.localStorage.getItem(STORAGE_KEY);
-    const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-    const initialDark = stored ? stored === "dark" : prefersDark;
-    setIsDark(initialDark);
-    document.documentElement.classList.toggle("dark", initialDark);
-  }, []);
+    document.documentElement.classList.toggle("dark", isDark);
+  }, [isDark]);
 
   const toggleTheme = () => {
     const nextDark = !isDark;
-    setIsDark(nextDark);
     window.localStorage.setItem(STORAGE_KEY, nextDark ? "dark" : "light");
     applyThemeWithoutSmear(nextDark);
+    window.dispatchEvent(new Event(THEME_EVENT));
   };
 
   return (
