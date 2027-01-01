@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
-import { ArrowUp, Brain, Menu, Square } from "lucide-react";
+import { ArrowUp, Brain, Check, FileText, Loader2, Menu, Plus, Square, X } from "lucide-react";
 
 import { api, ApiError } from "@/lib/api";
 import type { ChatMessage, ChatSession, DocumentItem, User } from "@/lib/types";
@@ -32,9 +32,14 @@ export function WorkspaceApp() {
 
   const [question, setQuestion] = useState("");
   const [isUploading, setIsUploading] = useState(false);
+  const [isDraggingFile, setIsDraggingFile] = useState(false);
   const [isStreaming, setIsStreaming] = useState(false);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [memoryOpen, setMemoryOpen] = useState(false);
+
+  const [mentionQuery, setMentionQuery] = useState<string | null>(null);
+  const [mentionRange, setMentionRange] = useState<{ start: number; end: number } | null>(null);
+  const [mentionIndex, setMentionIndex] = useState(0);
 
   const [statusMessage, setStatusMessage] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
@@ -45,6 +50,7 @@ export function WorkspaceApp() {
 
   const abortRef = useRef<AbortController | null>(null);
   const tempIdRef = useRef(-1);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const emptyStateRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -204,11 +210,11 @@ export function WorkspaceApp() {
     }
   };
 
-  const handleToggleDocScope = async (docId: string) => {
-    const nextIds = selectedDocIds.includes(docId)
-      ? selectedDocIds.filter((id) => id !== docId)
-      : [...selectedDocIds, docId];
-
+  const handleAttachDocScope = async (docId: string) => {
+    if (selectedDocIds.includes(docId)) {
+      return;
+    }
+    const nextIds = [...selectedDocIds, docId];
     setSelectedDocIds(nextIds);
     if (activeSession) {
       try {
@@ -216,6 +222,69 @@ export function WorkspaceApp() {
       } catch {
         setErrorMessage("Unable to update document scope.");
       }
+    }
+  };
+
+  const handleRemoveDocScope = async (docId: string) => {
+    const nextIds = selectedDocIds.filter((id) => id !== docId);
+    setSelectedDocIds(nextIds);
+    if (activeSession) {
+      try {
+        await api.updateSessionDocuments(activeSession.id, nextIds);
+      } catch {
+        setErrorMessage("Unable to update document scope.");
+      }
+    }
+  };
+
+  const handleQuestionChange = (event: React.ChangeEvent<HTMLTextAreaElement>) => {
+    const value = event.target.value;
+    const cursor = event.target.selectionStart ?? value.length;
+    setQuestion(value);
+
+    const beforeCursor = value.slice(0, cursor);
+    const match = beforeCursor.match(/(?:^|\s)@([^\s]*)$/);
+    if (match) {
+      const tokenStart = cursor - match[1].length - 1;
+      setMentionQuery(match[1]);
+      setMentionRange({ start: tokenStart, end: cursor });
+      setMentionIndex(0);
+    } else {
+      setMentionQuery(null);
+      setMentionRange(null);
+    }
+  };
+
+  const handleSelectMention = (doc: DocumentItem) => {
+    if (mentionRange) {
+      const before = question.slice(0, mentionRange.start);
+      const after = question.slice(mentionRange.end).replace(/^\s+/, "");
+      const joined = `${before}${after}`;
+      setQuestion(joined);
+    }
+    setMentionQuery(null);
+    setMentionRange(null);
+    setMentionIndex(0);
+    void handleAttachDocScope(doc.id);
+    requestAnimationFrame(() => {
+      textareaRef.current?.focus();
+    });
+  };
+
+  const handleComposerFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      void handleUploadFile(file);
+      event.target.value = "";
+    }
+  };
+
+  const handleComposerDrop = (event: React.DragEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    setIsDraggingFile(false);
+    const file = event.dataTransfer.files?.[0];
+    if (file) {
+      void handleUploadFile(file);
     }
   };
 
@@ -403,6 +472,15 @@ export function WorkspaceApp() {
   }
 
   const scopedDocs = documents.filter((doc) => selectedDocIds.includes(doc.id));
+  const readyDocs = documents.filter((doc) => doc.status === "ready");
+  const mentionOpen = mentionQuery !== null;
+  const mentionDocs = mentionOpen
+    ? readyDocs.filter((doc) =>
+        doc.filename.toLowerCase().includes(mentionQuery.toLowerCase())
+      )
+    : [];
+  const safeMentionIndex =
+    mentionDocs.length > 0 ? Math.min(mentionIndex, mentionDocs.length - 1) : 0;
 
   return (
     <div className="flex h-dvh w-full overflow-hidden bg-[var(--color-bg-canvas)]">
@@ -416,11 +494,8 @@ export function WorkspaceApp() {
         sessions={sessions}
         activeSessionId={activeSession?.id ?? null}
         selectedDocIds={selectedDocIds}
-        isUploading={isUploading}
         mobileOpen={mobileSidebarOpen}
         onCloseMobile={() => setMobileSidebarOpen(false)}
-        onUploadFile={handleUploadFile}
-        onToggleDocScope={handleToggleDocScope}
         onRequestDeleteDoc={setPendingDeleteDoc}
         onSelectSession={handleSelectSession}
         onNewChat={handleNewChat}
@@ -520,8 +595,8 @@ export function WorkspaceApp() {
                 </h2>
                 <p className="empty-reveal mt-2 text-sm text-[var(--color-text-secondary)]">
                   {documents.length === 0
-                    ? "Upload a PDF, DOCX, or TXT file in the sidebar to start."
-                    : "Select specific files in the sidebar or search all uploaded documents."}
+                    ? "Click + below to upload a PDF, DOCX, or TXT file."
+                    : "Type @ in the prompt to focus specific files, or ask across all uploaded documents."}
                 </p>
 
                 <div className="empty-reveal mt-6 flex flex-wrap gap-2">
@@ -558,50 +633,218 @@ export function WorkspaceApp() {
               event.preventDefault();
               void sendQuestion(question);
             }}
-            className="mx-auto max-w-3xl"
+            className="relative mx-auto max-w-3xl"
           >
-            <div className="flex items-end gap-2 rounded-xl border border-[var(--color-border-input)] bg-[var(--color-bg-surface)] p-2 focus-within:border-[var(--color-focus-ring)]">
-              <label htmlFor="chat-composer" className="sr-only">
-                Ask a question
-              </label>
-              <textarea
-                ref={textareaRef}
-                id="chat-composer"
-                name="question"
-                rows={1}
-                value={question}
-                onChange={(event) => setQuestion(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter" && !event.shiftKey) {
-                    event.preventDefault();
-                    void sendQuestion(question);
-                  }
-                }}
-                placeholder="Ask a question…"
-                className="max-h-36 min-h-[40px] min-w-0 flex-1 resize-none bg-transparent px-2.5 py-2 text-base sm:text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus:outline-none"
-              />
+            {mentionOpen && (
+              <div
+                role="listbox"
+                aria-label="Mention a document"
+                className="surface-elevated absolute right-0 bottom-full left-0 z-30 mb-2 max-h-56 overflow-y-auto rounded-xl p-1.5"
+              >
+                {mentionDocs.length === 0 ? (
+                  <div className="flex items-center justify-between gap-2 px-3 py-2 text-xs text-[var(--color-text-muted)]">
+                    <span>
+                      {readyDocs.length === 0
+                        ? "No uploaded documents yet."
+                        : `No matching document for "@${mentionQuery}".`}
+                    </span>
+                    {readyDocs.length === 0 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMentionQuery(null);
+                          setMentionRange(null);
+                          fileInputRef.current?.click();
+                        }}
+                        className="btn-press shrink-0 font-medium text-[var(--color-accent-text)] hover:underline"
+                      >
+                        Upload file
+                      </button>
+                    )}
+                  </div>
+                ) : (
+                  mentionDocs.map((doc, idx) => {
+                    const isHighlighted = idx === safeMentionIndex;
+                    const isAttached = selectedDocIds.includes(doc.id);
+                    return (
+                      <button
+                        key={doc.id}
+                        type="button"
+                        role="option"
+                        aria-selected={isHighlighted}
+                        onMouseEnter={() => setMentionIndex(idx)}
+                        onMouseDown={(event) => {
+                          event.preventDefault();
+                          handleSelectMention(doc);
+                        }}
+                        className={`flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-start text-xs transition-colors duration-100 ${
+                          isHighlighted
+                            ? "bg-[var(--color-bg-selected)] text-[var(--color-accent-text)]"
+                            : "text-[var(--color-text-primary)] hover:bg-[var(--color-bg-hover)]"
+                        }`}
+                      >
+                        <span className="flex min-w-0 items-center gap-2">
+                          <FileText
+                            aria-hidden="true"
+                            className="h-3.5 w-3.5 shrink-0 opacity-75"
+                            strokeWidth={1.75}
+                          />
+                          <span className="truncate font-medium">@{doc.filename}</span>
+                        </span>
+                        <span className="flex shrink-0 items-center gap-2 font-mono text-[11px] text-[var(--color-text-muted)]">
+                          <span>
+                            {doc.page_count} {doc.page_count === 1 ? "page" : "pages"}
+                          </span>
+                          {isAttached && (
+                            <Check
+                              aria-label="Already active"
+                              className="h-3.5 w-3.5 text-[var(--color-accent-text)]"
+                              strokeWidth={2}
+                            />
+                          )}
+                        </span>
+                      </button>
+                    );
+                  })
+                )}
+              </div>
+            )}
 
-              {isStreaming ? (
+            <div
+              onDragOver={(event) => {
+                event.preventDefault();
+                setIsDraggingFile(true);
+              }}
+              onDragLeave={() => setIsDraggingFile(false)}
+              onDrop={handleComposerDrop}
+              className={`rounded-xl border bg-[var(--color-bg-surface)] p-2 transition-[border-color,background-color] duration-150 focus-within:border-[var(--color-focus-ring)] ${
+                isDraggingFile
+                  ? "border-[var(--color-accent-solid)] bg-[var(--color-accent-soft)]/40"
+                  : "border-[var(--color-border-input)]"
+              }`}
+            >
+              {(scopedDocs.length > 0 || isUploading) && (
+                <div className="mb-1.5 flex flex-wrap items-center gap-1.5 px-1">
+                  {scopedDocs.map((doc) => (
+                    <span
+                      key={doc.id}
+                      className="inline-flex max-w-full items-center gap-1 rounded-md border border-[var(--color-accent-border)] bg-[var(--color-accent-soft)] py-0.5 ps-2 pe-1 font-mono text-[11px] font-medium text-[var(--color-accent-text)]"
+                    >
+                      <span className="truncate">@{doc.filename}</span>
+                      <button
+                        type="button"
+                        onClick={() => void handleRemoveDocScope(doc.id)}
+                        aria-label={`Remove ${doc.filename} from context`}
+                        className="btn-press inline-flex h-4 w-4 shrink-0 items-center justify-center rounded hover:bg-[var(--color-accent-border)]/50"
+                      >
+                        <X aria-hidden="true" className="h-3 w-3" strokeWidth={2} />
+                      </button>
+                    </span>
+                  ))}
+                  {isUploading && (
+                    <span className="inline-flex items-center gap-1.5 rounded-md border border-[var(--color-border-subtle)] bg-[var(--color-bg-subtle)] px-2 py-0.5 text-[11px] text-[var(--color-text-secondary)]">
+                      <Loader2 aria-hidden="true" className="h-3 w-3 animate-spin" />
+                      Uploading…
+                    </span>
+                  )}
+                </div>
+              )}
+
+              <div className="flex items-end gap-2">
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept=".pdf,.docx,.txt,.md"
+                  onChange={handleComposerFileChange}
+                  className="sr-only"
+                  aria-label="Upload document"
+                />
                 <button
                   type="button"
-                  onClick={() => abortRef.current?.abort()}
-                  aria-label="Stop generating"
-                  className="btn-press inline-flex h-10 shrink-0 items-center gap-1.5 rounded-lg bg-[var(--color-danger-solid)] px-3.5 text-sm font-medium text-[var(--color-text-on-accent)] hover:bg-[var(--color-danger-solid-hover)]"
+                  disabled={isUploading}
+                  onClick={() => fileInputRef.current?.click()}
+                  aria-label="Upload document"
+                  title="Upload document (PDF, DOCX, TXT, MD)"
+                  className="btn-press inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[var(--color-border-subtle)] bg-[var(--color-bg-subtle)] text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-hover)] hover:text-[var(--color-text-primary)] disabled:opacity-50"
                 >
-                  <Square aria-hidden="true" className="h-3.5 w-3.5 fill-current" />
-                  Stop
+                  {isUploading ? (
+                    <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Plus aria-hidden="true" className="h-4 w-4" strokeWidth={2} />
+                  )}
                 </button>
-              ) : (
-                <button
-                  type="submit"
-                  disabled={!question.trim()}
-                  aria-label="Send message"
-                  className="btn-press inline-flex h-10 shrink-0 items-center gap-1.5 rounded-lg bg-[var(--color-accent-solid)] px-4 text-sm font-medium text-[var(--color-text-on-accent)] hover:bg-[var(--color-accent-solid-hover)] disabled:opacity-45"
-                >
-                  <ArrowUp aria-hidden="true" className="h-4 w-4" strokeWidth={2} />
-                  Send
-                </button>
-              )}
+
+                <label htmlFor="chat-composer" className="sr-only">
+                  Ask a question
+                </label>
+                <textarea
+                  ref={textareaRef}
+                  id="chat-composer"
+                  name="question"
+                  rows={1}
+                  value={question}
+                  onChange={handleQuestionChange}
+                  onKeyDown={(event) => {
+                    if (mentionOpen) {
+                      if (event.key === "ArrowDown" && mentionDocs.length > 0) {
+                        event.preventDefault();
+                        setMentionIndex((prev) => (prev + 1) % mentionDocs.length);
+                        return;
+                      }
+                      if (event.key === "ArrowUp" && mentionDocs.length > 0) {
+                        event.preventDefault();
+                        setMentionIndex((prev) =>
+                          prev <= 0 ? mentionDocs.length - 1 : prev - 1
+                        );
+                        return;
+                      }
+                      if (
+                        (event.key === "Enter" || event.key === "Tab") &&
+                        mentionDocs.length > 0
+                      ) {
+                        event.preventDefault();
+                        handleSelectMention(mentionDocs[safeMentionIndex]);
+                        return;
+                      }
+                      if (event.key === "Escape") {
+                        event.preventDefault();
+                        setMentionQuery(null);
+                        setMentionRange(null);
+                        return;
+                      }
+                    }
+
+                    if (event.key === "Enter" && !event.shiftKey) {
+                      event.preventDefault();
+                      void sendQuestion(question);
+                    }
+                  }}
+                  placeholder="Ask a question, or type @ to mention a document…"
+                  className="max-h-36 min-h-[40px] min-w-0 flex-1 resize-none bg-transparent px-2 py-2 text-base sm:text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus:outline-none"
+                />
+
+                {isStreaming ? (
+                  <button
+                    type="button"
+                    onClick={() => abortRef.current?.abort()}
+                    aria-label="Stop generating"
+                    className="btn-press inline-flex h-10 shrink-0 items-center gap-1.5 rounded-lg bg-[var(--color-danger-solid)] px-3.5 text-sm font-medium text-[var(--color-text-on-accent)] hover:bg-[var(--color-danger-solid-hover)]"
+                  >
+                    <Square aria-hidden="true" className="h-3.5 w-3.5 fill-current" />
+                    Stop
+                  </button>
+                ) : (
+                  <button
+                    type="submit"
+                    disabled={!question.trim()}
+                    aria-label="Send message"
+                    className="btn-press inline-flex h-10 shrink-0 items-center gap-1.5 rounded-lg bg-[var(--color-accent-solid)] px-4 text-sm font-medium text-[var(--color-text-on-accent)] hover:bg-[var(--color-accent-solid-hover)] disabled:opacity-45"
+                  >
+                    <ArrowUp aria-hidden="true" className="h-4 w-4" strokeWidth={2} />
+                    Send
+                  </button>
+                )}
+              </div>
             </div>
           </form>
         </div>

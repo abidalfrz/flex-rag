@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useState } from "react";
 import {
   CheckCircle2,
   ChevronDown,
@@ -10,7 +10,6 @@ import {
   MessageSquare,
   Plus,
   Trash2,
-  Upload,
   X,
   XCircle,
 } from "lucide-react";
@@ -25,11 +24,8 @@ interface SidebarProps {
   sessions: ChatSession[];
   activeSessionId: string | null;
   selectedDocIds: string[];
-  isUploading: boolean;
   mobileOpen: boolean;
   onCloseMobile: () => void;
-  onUploadFile: (file: File) => void;
-  onToggleDocScope: (docId: string) => void;
   onRequestDeleteDoc: (doc: DocumentItem) => void;
   onSelectSession: (sessionId: string) => void;
   onNewChat: () => void;
@@ -68,37 +64,15 @@ export function Sidebar({
   sessions,
   activeSessionId,
   selectedDocIds,
-  isUploading,
   mobileOpen,
   onCloseMobile,
-  onUploadFile,
-  onToggleDocScope,
   onRequestDeleteDoc,
   onSelectSession,
   onNewChat,
   onRequestDeleteSession,
   onLogout,
 }: SidebarProps) {
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const [isDragging, setIsDragging] = useState(false);
   const [expandedSummaryId, setExpandedSummaryId] = useState<string | null>(null);
-
-  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (file) {
-      onUploadFile(file);
-      event.target.value = "";
-    }
-  };
-
-  const handleDrop = (event: React.DragEvent<HTMLDivElement>) => {
-    event.preventDefault();
-    setIsDragging(false);
-    const file = event.dataTransfer.files?.[0];
-    if (file) {
-      onUploadFile(file);
-    }
-  };
 
   return (
     <>
@@ -206,48 +180,17 @@ export function Sidebar({
               </h2>
               {selectedDocIds.length > 0 && (
                 <span className="tabular-nums font-mono text-[11px] text-[var(--color-accent-text)]">
-                  {selectedDocIds.length} selected
+                  {selectedDocIds.length} active
                 </span>
               )}
             </div>
 
-            <div
-              onDragOver={(event) => {
-                event.preventDefault();
-                setIsDragging(true);
-              }}
-              onDragLeave={() => setIsDragging(false)}
-              onDrop={handleDrop}
-              className={`mt-2.5 rounded-lg border border-dashed p-2.5 transition-[border-color,background-color] duration-150 ${
-                isDragging
-                  ? "border-[var(--color-accent-solid)] bg-[var(--color-accent-soft)]"
-                  : "border-[var(--color-border-strong)] bg-[var(--color-bg-subtle)]"
-              }`}
-            >
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept=".pdf,.docx,.txt,.md"
-                onChange={handleFileChange}
-                className="sr-only"
-                aria-label="Choose document file to upload"
-              />
-              <button
-                type="button"
-                disabled={isUploading}
-                onClick={() => fileInputRef.current?.click()}
-                className="btn-press flex w-full items-center justify-center gap-2 rounded-md border border-[var(--color-border-strong)] bg-[var(--color-bg-surface)] px-3 py-2 text-xs font-medium text-[var(--color-text-primary)] hover:bg-[var(--color-bg-hover)] disabled:opacity-60"
-              >
-                <Upload aria-hidden="true" className="h-3.5 w-3.5 shrink-0" strokeWidth={2} />
-                {isUploading ? "Uploading…" : "Upload document"}
-              </button>
-              <p className="mt-1.5 text-center font-mono text-[11px] text-[var(--color-text-muted)]">
-                PDF, DOCX, TXT, MD · 20 MB
+            {documents.length === 0 ? (
+              <p className="mt-2.5 text-xs text-[var(--color-text-muted)]">
+                No documents yet. Use + in the prompt to upload.
               </p>
-            </div>
-
-            {documents.length > 0 && (
-              <ul className="mt-3 space-y-2">
+            ) : (
+              <ul className="mt-2.5 space-y-2">
                 {documents.map((doc) => {
                   const isScoped = selectedDocIds.includes(doc.id);
                   const isExpanded = expandedSummaryId === doc.id;
@@ -260,23 +203,16 @@ export function Sidebar({
                           : "border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)]"
                       }`}
                     >
-                      <div className="flex items-start gap-2.5">
-                        <label className="mt-0.5 flex shrink-0 items-center">
-                          <input
-                            type="checkbox"
-                            checked={isScoped}
-                            disabled={doc.status !== "ready"}
-                            onChange={() => onToggleDocScope(doc.id)}
-                            aria-label={`Scope chat to ${doc.filename}`}
-                            className="h-4 w-4 rounded border-[var(--color-border-input)] accent-[var(--color-accent-solid)]"
-                          />
-                        </label>
-
+                      <div className="flex items-start gap-2">
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-1.5">
                             <FileText
                               aria-hidden="true"
-                              className="h-3.5 w-3.5 shrink-0 text-[var(--color-text-muted)]"
+                              className={`h-3.5 w-3.5 shrink-0 ${
+                                isScoped
+                                  ? "text-[var(--color-accent-text)]"
+                                  : "text-[var(--color-text-muted)]"
+                              }`}
                               strokeWidth={1.75}
                             />
                             <p
