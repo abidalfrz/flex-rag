@@ -3,3 +3,6 @@ target-version = "py311"
 [lint]
 select = ["E", "F"]
 ignore = ["E501"]
+
+[lint.per-file-ignores]
+"eval/evaluate_rag.py" = ["E402"]
