@@ -1,0 +1,214 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-plus-jakarta), system-ui, -apple-system, sans-serif;
+  --font-display: var(--font-syne), system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
+}
+
+/* ==========================================================================
+   Color Primitives (OKLCH)
+   ========================================================================== */
+:root {
+  --neutral-50: oklch(0.985 0.004 85);
+  --neutral-100: oklch(0.960 0.006 85);
+  --neutral-150: oklch(0.930 0.008 85);
+  --neutral-200: oklch(0.885 0.010 85);
+  --neutral-300: oklch(0.790 0.012 85);
+  --neutral-400: oklch(0.630 0.012 85);
+  --neutral-500: oklch(0.495 0.012 85);
+  --neutral-600: oklch(0.390 0.012 85);
+  --neutral-700: oklch(0.300 0.010 85);
+  --neutral-800: oklch(0.225 0.008 85);
+  --neutral-850: oklch(0.185 0.007 85);
+  --neutral-900: oklch(0.150 0.006 85);
+  --neutral-950: oklch(0.115 0.005 85);
+
+  /* Accent: Deep Cobalt (hue 260) */
+  --accent-50: oklch(0.962 0.018 260);
+  --accent-200: oklch(0.840 0.068 260);
+  --accent-600: oklch(0.460 0.195 260);
+  --accent-700: oklch(0.390 0.180 260);
+  --accent-400-dark: oklch(0.680 0.150 260);
+  --accent-500-dark: oklch(0.585 0.165 260);
+
+  /* Status: Ready (hue 155) */
+  --emerald-50: oklch(0.958 0.024 155);
+  --emerald-700: oklch(0.420 0.118 155);
+  --emerald-950: oklch(0.215 0.042 155);
+  --emerald-300: oklch(0.785 0.112 155);
+
+  /* Status: Processing (hue 75) */
+  --amber-50: oklch(0.962 0.028 75);
+  --amber-700: oklch(0.465 0.122 75);
+  --amber-950: oklch(0.235 0.048 75);
+  --amber-300: oklch(0.815 0.118 75);
+
+  /* Status: Destructive / Error (hue 25) */
+  --crimson-50: oklch(0.962 0.024 25);
+  --crimson-600: oklch(0.505 0.188 25);
+  --crimson-700: oklch(0.435 0.172 25);
+  --crimson-950: oklch(0.225 0.058 25);
+  --crimson-300: oklch(0.775 0.128 25);
+
+  /* Semantic Role Tokens (Light) */
+  --color-bg-canvas: var(--neutral-50);
+  --color-bg-surface: oklch(1 0 0);
+  --color-bg-subtle: var(--neutral-100);
+  --color-bg-hover: var(--neutral-150);
+  --color-bg-selected: var(--accent-50);
+
+  --color-text-primary: var(--neutral-900);
+  --color-text-secondary: var(--neutral-600);
+  --color-text-muted: var(--neutral-500);
+  --color-text-on-accent: oklch(0.99 0 0);
+
+  --color-border-subtle: var(--neutral-200);
+  --color-border-strong: var(--neutral-300);
+  --color-border-input: var(--neutral-400);
+
+  --color-accent-solid: var(--accent-600);
+  --color-accent-solid-hover: var(--accent-700);
+  --color-accent-soft: var(--accent-50);
+  --color-accent-text: var(--accent-700);
+  --color-accent-border: var(--accent-200);
+
+  --color-success-bg: var(--emerald-50);
+  --color-success-text: var(--emerald-700);
+
+  --color-warning-bg: var(--amber-50);
+  --color-warning-text: var(--amber-700);
+
+  --color-danger-bg: var(--crimson-50);
+  --color-danger-solid: var(--crimson-600);
+  --color-danger-solid-hover: var(--crimson-700);
+  --color-danger-text: var(--crimson-700);
+
+  --color-focus-ring: var(--accent-600);
+
+  --shadow-elevated: 0 2px 8px oklch(0 0 0 / 0.06), 0 12px 28px oklch(0 0 0 / 0.08);
+}
+
+.dark {
+  --color-bg-canvas: var(--neutral-950);
+  --color-bg-surface: var(--neutral-900);
+  --color-bg-subtle: var(--neutral-850);
+  --color-bg-hover: var(--neutral-800);
+  --color-bg-selected: oklch(0.235 0.042 260);
+
+  --color-text-primary: var(--neutral-50);
+  --color-text-secondary: var(--neutral-300);
+  --color-text-muted: var(--neutral-400);
+  --color-text-on-accent: oklch(0.99 0 0);
+
+  --color-border-subtle: var(--neutral-800);
+  --color-border-strong: var(--neutral-700);
+  --color-border-input: var(--neutral-600);
+
+  --color-accent-solid: var(--accent-500-dark);
+  --color-accent-solid-hover: var(--accent-400-dark);
+  --color-accent-soft: oklch(0.235 0.042 260);
+  --color-accent-text: var(--accent-400-dark);
+  --color-accent-border: oklch(0.355 0.080 260);
+
+  --color-success-bg: var(--emerald-950);
+  --color-success-text: var(--emerald-300);
+
+  --color-warning-bg: var(--amber-950);
+  --color-warning-text: var(--amber-300);
+
+  --color-danger-bg: var(--crimson-950);
+  --color-danger-solid: var(--crimson-600);
+  --color-danger-solid-hover: var(--crimson-700);
+  --color-danger-text: var(--crimson-300);
+
+  --color-focus-ring: var(--accent-400-dark);
+
+  --shadow-elevated: 0 4px 14px oklch(0 0 0 / 0.35), 0 18px 36px oklch(0 0 0 / 0.42);
+}
+
+/* ==========================================================================
+   Base Accessibility, Typography & Interaction Polish
+   ========================================================================== */
+html {
+  font-size: 16px;
+}
+
+a[href],
+button,
+summary,
+select,
+label[for],
+input[type="checkbox"],
+input[type="radio"] {
+  cursor: pointer;
+}
+
+button:disabled,
+input:disabled,
+textarea:disabled {
+  cursor: not-allowed;
+}
+
+::selection {
+  background: var(--color-accent-soft);
+  color: var(--color-accent-text);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+html.theme-switching *,
+html.theme-switching *::before,
+html.theme-switching *::after {
+  transition: none !important;
+}
+
+.btn-press {
+  transition-property: transform, background-color, border-color, color, opacity;
+  transition-duration: 150ms;
+  transition-timing-function: ease-out;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.btn-press:not(:disabled):active {
+  transform: scale(0.96);
+}
+
+.surface-elevated {
+  background: var(--color-bg-surface);
+  box-shadow: var(--shadow-elevated);
+  border: 1px solid var(--color-border-subtle);
+}
+
+dialog.confirm-dialog::backdrop {
+  background: oklch(0 0 0 / 0.48);
+  backdrop-filter: blur(4px);
+}
+
+.heading-display {
+  font-family: var(--font-display);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.prose-measure {
+  max-width: 68ch;
+  line-height: 1.6;
+  text-wrap: pretty;
+  overflow-wrap: break-word;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .motion-animated {
+    animation: none !important;
+    transition-duration: 0.01ms !important;
+  }
+}

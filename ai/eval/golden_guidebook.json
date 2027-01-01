@@ -1,0 +1,100 @@
+[
+  {
+    "id": "Q01",
+    "question": "Kapan batas akhir pengumpulan Draft Karya awal dan ke link mana pengumpulannya?",
+    "expected_pages": [2],
+    "expected_keywords": ["28 Juni 2026", "23.59", "DraftDatMinGemastik26"],
+    "expected_answer": "Paling lambat Minggu, 28 Juni 2026 pukul 23.59 WIB melalui link its.id/DraftDatMinGemastik26."
+  },
+  {
+    "id": "Q02",
+    "question": "Di mana peserta bisa mengakses template untuk Draft Karya?",
+    "expected_pages": [2],
+    "expected_keywords": ["TemplateDatMinGemastik26"],
+    "expected_answer": "Template draft dapat diakses melalui its.id/TemplateDatMinGemastik26."
+  },
+  {
+    "id": "Q03",
+    "question": "Kapan kegiatan Sharing Session dan Workshop dilaksanakan dan apa materinya?",
+    "expected_pages": [1, 2],
+    "expected_keywords": ["1 Juli 2026", "Sharing Session"],
+    "expected_answer": "Rabu, 1 Juli 2026, berisi materi dasar data mining, kepenulisan, dan sharing session bersama finalis."
+  },
+  {
+    "id": "Q04",
+    "question": "Kapan jadwal Cross Eval I dan berapa tim yang diseleksi pada tahap tersebut?",
+    "expected_pages": [1],
+    "expected_keywords": ["6-10 Juli 2026", "20"],
+    "expected_answer": "Cross Eval I dilaksanakan pada 6-10 Juli 2026 dengan seleksi menjadi 20 tim."
+  },
+  {
+    "id": "Q05",
+    "question": "Berapa jumlah tim yang terpilih setelah Cross Eval II untuk dikirim ke Tingkat Nasional?",
+    "expected_pages": [1],
+    "expected_keywords": ["20-24 Juli", "10 tim"],
+    "expected_answer": "Sebanyak 10 tim terpilih dari Cross Eval II (20-24 Juli 2026) untuk mengikuti babak penyisihan Tingkat Nasional."
+  },
+  {
+    "id": "Q06",
+    "question": "Apa saja kriteria dan bobot penilaian pada Cross Eval I & II?",
+    "expected_pages": [2],
+    "expected_keywords": ["Keaslian", "Kebaruan", "20%"],
+    "expected_answer": "Ada 5 kriteria masing-masing berbobot 20%: Keaslian (plagiarisme), Kebaruan dataset/metode, Manfaat, Kejelasan tulisan, dan Kelengkapan laporan."
+  },
+  {
+    "id": "Q07",
+    "question": "Apa ketentuan format dan batas ukuran file untuk Surat Pernyataan di Babak Penyisihan?",
+    "expected_pages": [3],
+    "expected_keywords": ["materai", "PDF", "2 MB"],
+    "expected_answer": "Ditandatangani ketua tim di atas materai, format PDF, ukuran file maksimal 2 MB."
+  },
+  {
+    "id": "Q08",
+    "question": "Apa tema Technical Report pada Babak Penyisihan Gemastik XIX?",
+    "expected_pages": [3],
+    "expected_keywords": ["Peningkatan TIK", "Kemandirian Bangsa"],
+    "expected_answer": "Penambangan Data untuk Peningkatan TIK menuju Kemandirian Bangsa."
+  },
+  {
+    "id": "Q09",
+    "question": "Apakah peserta diperbolehkan menggunakan Generative AI dalam penelitian dan penulisan Technical Report?",
+    "expected_pages": [4],
+    "expected_keywords": ["Generative AI", "bukan hasil"],
+    "expected_answer": "Diperbolehkan menggunakan Generative AI dalam melakukan penelitian, tetapi Technical Report bukan hasil dari Generative AI."
+  },
+  {
+    "id": "Q10",
+    "question": "Bagaimana format penamaan file dan batas ukuran maksimal Technical Report babak penyisihan?",
+    "expected_pages": [4],
+    "expected_keywords": ["GEMASTIK XIX Penambangan Data", "10 MB"],
+    "expected_answer": "Format PDF dengan nama 'GEMASTIK XIX Penambangan Data - <ID Tim> - <Nama Tim> - <Judul Karya>.pdf' dan ukuran maksimal 10 MB."
+  },
+  {
+    "id": "Q11",
+    "question": "Berapa lama waktu yang diberikan kepada peserta di Babak Final untuk membangun dan mengevaluasi model?",
+    "expected_pages": [4],
+    "expected_keywords": ["5 jam"],
+    "expected_answer": "Peserta diberi waktu 5 jam untuk membangun model dan menggunakan model tersebut untuk evaluasi."
+  },
+  {
+    "id": "Q12",
+    "question": "Apa saja berkas yang harus ada di dalam file zip/rar deliverables penyelesaian kasus Babak Final?",
+    "expected_pages": [5],
+    "expected_keywords": ["zip/rar", "source code", "PPT"],
+    "expected_answer": "Berkas dokumentasi pengembangan model penyelesaian kasus penambangan data, berkas source code, dan berkas PPT presentasi tim."
+  },
+  {
+    "id": "Q13",
+    "question": "Apa saja kriteria dan bobot penilaian pada Babak Final?",
+    "expected_pages": [5],
+    "expected_keywords": ["leaderboard", "30%", "25%"],
+    "expected_answer": "Nilai babak penyisihan 20%, Skor kinerja (leaderboard) 30%, Ketepatan metode 25%, dan Kejelasan dan kelengkapan presentasi 25%."
+  },
+  {
+    "id": "Q14",
+    "question": "Berapa nominal hadiah uang tunai untuk Juara 1 Divisi Data Mining Gemastik XIX?",
+    "expected_pages": [],
+    "expected_keywords": [],
+    "expected_answer": "Informasi tersebut tidak ditemukan dalam dokumen yang diunggah."
+  }
+]

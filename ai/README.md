@@ -1,0 +1,1 @@
+python -c "from config import get_settings; from pinecone import Pinecone, ServerlessSpec; settings = get_settings(); pc = Pinecone(api_key=settings.pinecone_api_key); pc.create_index(name=settings.pinecone_index_name, dimension=settings.embedding_dim, metric='cosine', spec=ServerlessSpec(cloud='aws', region='us-east-1')); print('Index created:', settings.pinecone_index_name)"
