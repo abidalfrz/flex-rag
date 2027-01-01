@@ -9,7 +9,6 @@ __pycache__/
 *.py[cod]
 *.pth
 *.pkl
-data/
 
 # dependencies
 node_modules/
