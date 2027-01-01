@@ -179,7 +179,11 @@ export function WorkspaceApp() {
       if (result.deduplicated) {
         announceStatus(`"${result.document.filename}" is already indexed.`);
       } else {
-        announceStatus(`Indexed "${result.document.filename}" (${result.document.chunk_count} chunks).`);
+        announceStatus(
+          `Indexed "${result.document.filename}" (${result.document.page_count} ${
+            result.document.page_count === 1 ? "page" : "pages"
+          }).`
+        );
       }
       if (!selectedDocIds.includes(result.document.id)) {
         const nextScoped = [...selectedDocIds, result.document.id];

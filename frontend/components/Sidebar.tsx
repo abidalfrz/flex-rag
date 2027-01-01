@@ -290,7 +290,7 @@ export function Sidebar({
                           <div className="mt-1.5 flex items-center gap-2.5">
                             <StatusIndicator status={doc.status} />
                             <span className="tabular-nums font-mono text-[11px] text-[var(--color-text-muted)]">
-                              {doc.page_count}p · {doc.chunk_count}c
+                              {doc.page_count} {doc.page_count === 1 ? "page" : "pages"}
                             </span>
                           </div>
                         </div>

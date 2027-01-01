@@ -4,6 +4,8 @@ import { useRef, useState } from "react";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
 import { BookOpen, Check, ChevronDown, Copy, FileText } from "lucide-react";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 
 import type { ChatMessage } from "@/lib/types";
 
@@ -14,47 +16,9 @@ interface ChatMessageBubbleProps {
   onCopied?: () => void;
 }
 
-function renderFormattedText(content: string) {
-  const paragraphs = content.split(/\n{2,}/).filter((p) => p.trim().length > 0);
-  if (paragraphs.length === 0) {
-    return null;
-  }
-
-  return paragraphs.map((paragraph, pIndex) => {
-    const lines = paragraph.split("\n");
-    return (
-      <p key={pIndex} className={pIndex > 0 ? "mt-3" : ""}>
-        {lines.map((line, lIndex) => {
-          const segments = line.split(/(\*\*[^*]+\*\*|\[[^\]]+,\s*p\.\s*\d+\])/g);
-          return (
-            <span key={lIndex}>
-              {lIndex > 0 && <br />}
-              {segments.map((segment, sIndex) => {
-                if (segment.startsWith("**") && segment.endsWith("**")) {
-                  return (
-                    <strong key={sIndex} className="font-semibold text-[var(--color-text-primary)]">
-                      {segment.slice(2, -2)}
-                    </strong>
-                  );
-                }
-                if (/^\[[^\]]+,\s*p\.\s*\d+\]$/.test(segment)) {
-                  return (
-                    <span
-                      key={sIndex}
-                      className="mx-0.5 inline-block rounded bg-[var(--color-accent-soft)] px-1.5 py-0.5 font-mono text-[12px] font-medium text-[var(--color-accent-text)]"
-                    >
-                      {segment}
-                    </span>
-                  );
-                }
-                return <span key={sIndex}>{segment}</span>;
-              })}
-            </span>
-          );
-        })}
-      </p>
-    );
-  });
+function normalizeMarkdown(raw: string): string {
+  // Replace raw HTML <br> tags sometimes emitted inside Markdown tables with clean separators.
+  return raw.replace(/<br\s*\/?>/gi, "  \n");
 }
 
 export function ChatMessageBubble({ message, onCopied }: ChatMessageBubbleProps) {
@@ -108,10 +72,89 @@ export function ChatMessageBubble({ message, onCopied }: ChatMessageBubbleProps)
 
   return (
     <article ref={bubbleRef} className="flex justify-start">
-      <div className="w-full max-w-[72ch] rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] px-5 py-4">
-        <div className="prose-measure text-sm text-[var(--color-text-primary)]">
+      <div className="w-full max-w-[76ch] min-w-0 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] px-5 py-4">
+        <div className="text-sm leading-relaxed text-[var(--color-text-primary)] break-words">
           {message.content ? (
-            renderFormattedText(message.content)
+            <ReactMarkdown
+              remarkPlugins={[remarkGfm]}
+              components={{
+                h1: ({ children }) => (
+                  <h2 className="mt-4 mb-2 font-[family-name:var(--font-display)] text-base font-bold text-[var(--color-text-primary)] first:mt-0">
+                    {children}
+                  </h2>
+                ),
+                h2: ({ children }) => (
+                  <h3 className="mt-4 mb-2 font-[family-name:var(--font-display)] text-sm font-bold text-[var(--color-text-primary)] first:mt-0">
+                    {children}
+                  </h3>
+                ),
+                h3: ({ children }) => (
+                  <h4 className="mt-3 mb-1.5 text-sm font-semibold text-[var(--color-text-primary)] first:mt-0">
+                    {children}
+                  </h4>
+                ),
+                p: ({ children }) => (
+                  <p className="mb-3 last:mb-0 text-pretty">{children}</p>
+                ),
+                ul: ({ children }) => (
+                  <ul className="mb-3 list-disc space-y-1.5 ps-5 last:mb-0">
+                    {children}
+                  </ul>
+                ),
+                ol: ({ children }) => (
+                  <ol className="mb-3 list-decimal space-y-1.5 ps-5 last:mb-0">
+                    {children}
+                  </ol>
+                ),
+                li: ({ children }) => (
+                  <li className="leading-relaxed">{children}</li>
+                ),
+                strong: ({ children }) => (
+                  <strong className="font-semibold text-[var(--color-text-primary)]">
+                    {children}
+                  </strong>
+                ),
+                blockquote: ({ children }) => (
+                  <blockquote className="my-3 border-s-2 border-[var(--color-accent-border)] ps-3 text-[var(--color-text-secondary)]">
+                    {children}
+                  </blockquote>
+                ),
+                code: ({ children }) => (
+                  <code className="rounded bg-[var(--color-bg-subtle)] px-1.5 py-0.5 font-mono text-xs text-[var(--color-accent-text)]">
+                    {children}
+                  </code>
+                ),
+                pre: ({ children }) => (
+                  <pre className="my-3 overflow-x-auto rounded-lg border border-[var(--color-border-subtle)] bg-[var(--color-bg-subtle)] p-3 font-mono text-xs">
+                    {children}
+                  </pre>
+                ),
+                table: ({ children }) => (
+                  <div className="my-3 overflow-x-auto rounded-lg border border-[var(--color-border-subtle)]">
+                    <table className="w-full border-collapse text-start text-xs">
+                      {children}
+                    </table>
+                  </div>
+                ),
+                thead: ({ children }) => (
+                  <thead className="bg-[var(--color-bg-subtle)] text-[var(--color-text-primary)]">
+                    {children}
+                  </thead>
+                ),
+                th: ({ children }) => (
+                  <th className="border-b border-[var(--color-border-subtle)] px-3 py-2 text-start font-semibold whitespace-nowrap">
+                    {children}
+                  </th>
+                ),
+                td: ({ children }) => (
+                  <td className="border-b border-[var(--color-border-subtle)] px-3 py-2 align-top text-[var(--color-text-secondary)]">
+                    {children}
+                  </td>
+                ),
+              }}
+            >
+              {normalizeMarkdown(message.content)}
+            </ReactMarkdown>
           ) : (
             <span className="inline-flex items-center gap-2 text-xs text-[var(--color-text-muted)]">
               <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[var(--color-accent-solid)]" />
