@@ -593,7 +593,7 @@ export function WorkspaceApp() {
                 <h2 className="empty-reveal heading-display text-3xl font-bold text-[var(--color-text-primary)] sm:text-4xl">
                   Ask your documents.
                 </h2>
-                <p className="empty-reveal mt-2 text-sm text-[var(--color-text-secondary)]">
+                <p className="empty-reveal mt-2 text-sm text-[var(--color-text-secondary)]/60">
                   {documents.length === 0
                     ? "Click + below to upload a PDF, DOCX, or TXT file."
                     : "Type @ in the prompt to focus specific files, or ask across all uploaded documents."}
@@ -820,7 +820,7 @@ export function WorkspaceApp() {
                     }
                   }}
                   placeholder="Ask a question, or type @ to mention a document…"
-                  className="max-h-36 min-h-[40px] min-w-0 flex-1 resize-none bg-transparent px-2 py-2 text-base sm:text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus:outline-none"
+                  className="max-h-36 min-h-[40px] min-w-0 flex-1 resize-none bg-transparent px-2 py-2 text-base sm:text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)]/30 focus:outline-none"
                 />
 
                 {isStreaming ? (
