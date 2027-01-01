@@ -1,16 +1,35 @@
-# environment
+# Environment & secrets
 .env
 .env.local
 .env*.local
+cookies.txt
+*.pem
 
-# python & ML
-vscode/
+# Local uploads & temporary databases
+backend/uploads/
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+
+# Python & AI
+.venv/
+venv/
 __pycache__/
 *.py[cod]
+.pytest_cache/
+.ruff_cache/
 *.pth
 *.pkl
 
-# dependencies
+# Go
+backend/bin/
+*.exe
+*.test
+*.out
+
+# Node / Next.js
 node_modules/
 .pnp
 .pnp.*
@@ -19,30 +38,19 @@ node_modules/
 !.yarn/plugins
 !.yarn/releases
 !.yarn/versions
-
-# testing
-coverage/
-
-# next.js
 .next/
 out/
-
-# production
 build/
-
-# misc
-.DS_Store
-*.pem
-
-# debug
+coverage/
+.vercel
+*.tsbuildinfo
+next-env.d.ts
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# vercel
-.vercel
-
-# typescript
-*.tsbuildinfo
-next-env.d.ts
+# Editor & OS
+.vscode/
+.DS_Store
+Thumbs.db
